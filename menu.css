@@ -1,0 +1,171 @@
+body {
+    margin: 0;
+    padding: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    background: linear-gradient(to bottom, #0f2027, #203a43, #2c5364);
+    font-family: 'Montserrat', sans-serif;
+    color: #ffffff;
+    overflow: hidden;
+}
+#game-container {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: #0d1117;
+}
+canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain; /* Mantém o campo inteiro visível */
+}
+#hud {
+    position: absolute;
+    top: 5%;
+    left: 5%;
+    right: 5%;
+    display: flex;
+    justify-content: space-between;
+    font-size: 5vmin;
+    font-weight: 700;
+    text-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+    z-index: 5;
+}
+#timer {
+    position: absolute;
+    top: 5%;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 5vmin;
+    text-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+    z-index: 5;
+}
+#start-screen, #end-screen, #online-menu {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: rgba(0, 0, 0, 0.85);
+    z-index: 10;
+    transition: opacity 0.5s ease-in-out;
+}
+#start-screen h1, #end-message, #online-menu h1 {
+    font-size: 12vmin;
+    text-shadow: 0 0 20px #ff9500;
+    margin-bottom: 30px;
+    animation: glow 2s ease-in-out infinite alternate;
+}
+@keyframes glow {
+    from { text-shadow: 0 0 10px #ff9500; }
+    to { text-shadow: 0 0 30px #ff9500; }
+}
+#start-screen p {
+    font-size: 4vmin;
+    margin: 10px 0;
+    text-align: center;
+    opacity: 0.9;
+}
+#start-screen button, #end-screen button, #online-menu button {
+    padding: 20px 40px;
+    font-size: 6vmin;
+    background: linear-gradient(to right, #ff9500, #ff5e00);
+    border: none;
+    color: white;
+    border-radius: 15px;
+    cursor: pointer;
+    margin: 15px;
+    transition: transform 0.3s, box-shadow 0.3s;
+    box-shadow: 0 0 15px #ff9500;
+}
+#start-screen button:hover, #end-screen button:hover, #online-menu button:hover {
+    transform: scale(1.1);
+    box-shadow: 0 0 25px #ff9500;
+}
+#room-code {
+    padding: 10px;
+    font-size: 4vmin;
+    margin: 10px;
+    border-radius: 10px;
+    border: none;
+}
+.boost-bar {
+    position: absolute;
+    bottom: 5%;
+    width: 40vmin;
+    height: 4vmin;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+    z-index: 5;
+}
+#player1-boost {
+    left: 5%;
+}
+#player2-boost {
+    right: 5%;
+}
+.boost-fill {
+    height: 100%;
+    background: linear-gradient(to right, #ff9500, #ffd700);
+    transition: width 0.2s ease-in-out;
+    box-shadow: 0 0 10px #ffd700;
+}
+#joystick-container {
+    position: absolute;
+    bottom: 10%;
+    left: 10%;
+    width: 20vmin;
+    height: 20vmin;
+    z-index: 5;
+    display: none;
+}
+#joystick-base {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.3);
+}
+#joystick-knob {
+    position: absolute;
+    width: 50%;
+    height: 50%;
+    border-radius: 50%;
+    background: #ff9500;
+    transform: translate(-50%, -50%);
+    left: 50%;
+    top: 50%;
+}
+#boost-button {
+    position: absolute;
+    bottom: 10%;
+    right: 10%;
+    width: 15vmin;
+    height: 15vmin;
+    border-radius: 50%;
+    background: #ffd700;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 4vmin;
+    color: #000;
+    z-index: 5;
+    display: none;
+}
+.hidden {
+    display: none !important;
+}
+.secondary {
+    background: linear-gradient(to right, #6c757d, #495057);
+    box-shadow: 0 0 15px #6c757d;
+}

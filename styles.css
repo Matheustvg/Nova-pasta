@@ -1,0 +1,477 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+    font-family: 'Poppins', sans-serif;
+    color: #ffffff;
+    overflow: hidden;
+    touch-action: none;
+}
+
+#game-container {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    background: #0d1117;
+    overflow: hidden;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+#hud {
+    position: absolute;
+    top: 2%;
+    left: 2%;
+    right: 2%;
+    display: flex;
+    justify-content: space-between;
+    font-size: 4vmin;
+    font-weight: 700;
+    text-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+    z-index: 20;
+    pointer-events: none;
+}
+
+#timer {
+    position: absolute;
+    top: 2%;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 4vmin;
+    font-weight: 700;
+    text-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+    z-index: 20;
+    pointer-events: none;
+}
+
+#power-up-info {
+    position: absolute;
+    bottom: 2%;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 3.5vmin;
+    text-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+    z-index: 20;
+    pointer-events: none;
+}
+
+#start-screen, #end-screen, #online-menu, #settings-menu, #pause-menu {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(135deg, rgba(26, 26, 46, 0.95), rgba(15, 52, 96, 0.9));
+    z-index: 30;
+    animation: fadeInMenu 0.6s ease-out;
+    backdrop-filter: blur(10px);
+    border: 2px solid #00ddeb;
+    border-radius: 8px;
+    box-shadow: 0 0 35px rgba(0, 221, 235, 0.5);
+    overflow: hidden;
+}
+
+#start-screen::before, #end-screen::before, #online-menu::before, #settings-menu::before, #pause-menu::before {
+    content: '';
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    top: 0;
+    left: 0;
+    background: radial-gradient(circle, rgba(0, 221, 235, 0.3) 10%, transparent 10.01%),
+                radial-gradient(circle, rgba(255, 69, 0, 0.3) 10%, transparent 10.01%);
+    background-size: 45px 45px;
+    background-position: center;
+    animation: moveBackground 12s linear infinite;
+    z-index: -1;
+}
+
+@keyframes moveBackground {
+    0% { transform: translate(0, 0); }
+    100% { transform: translate(-45px, -45px); }
+}
+
+@keyframes fadeInMenu {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes fadeOutMenu {
+    from { transform: translateY(0); opacity: 1; }
+    to { transform: translateY(20px); opacity: 0; }
+}
+
+#start-screen.hidden, #end-screen.hidden, #online-menu.hidden, #settings-menu.hidden, #pause-menu.hidden {
+    animation: fadeOutMenu 0.4s ease-in forwards;
+}
+
+#start-screen h1, #end-message, #online-menu h1, #settings-menu h1, #pause-menu h1 {
+    font-size: 5.5vmin;
+    font-weight: 700;
+    text-shadow: 0 0 6px #00ddeb, 0 0 12px #0077ff, 0 0 18px #0077ff;
+    margin-bottom: 15px;
+    animation: glowPulse 2.5s ease-in-out infinite alternate;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+}
+
+@keyframes glowPulse {
+    from { text-shadow: 0 0 6px #00ddeb, 0 0 12px #0077ff, 0 0 18px #0077ff; }
+    to { text-shadow: 0 0 10px #00ddeb, 0 0 18px #0077ff, 0 0 24px #0077ff; }
+}
+
+#start-screen p {
+    font-size: 2.4vmin;
+    margin: 8px 0;
+    text-align: center;
+    opacity: 0.85;
+    max-width: 55%;
+    text-shadow: 0 0 5px rgba(255, 255, 255, 0.8);
+    line-height: 1.8;
+}
+
+.menu-btn {
+    padding: 10px 32px;
+    font-size: 3.2vmin;
+    background: linear-gradient(135deg, #00ddeb, #0077ff);
+    border: none;
+    color: #ffffff;
+    border-radius: 8px;
+    cursor: pointer;
+    margin: 6px;
+    transition: all 0.3s ease;
+    box-shadow: 0 5px 18px rgba(0, 221, 235, 0.6), inset 0 0 8px rgba(255, 255, 255, 0.2);
+    text-transform: uppercase;
+    font-weight: 600;
+    position: relative;
+    overflow: hidden;
+}
+
+.menu-btn::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+    transition: 0.5s;
+}
+
+.menu-btn:hover::before {
+    left: 100%;
+}
+
+.menu-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 22px rgba(0, 221, 235, 0.8), inset 0 0 10px rgba(255, 255, 255, 0.3);
+    background: linear-gradient(135deg, #0077ff, #00ddeb);
+}
+
+.menu-btn:active {
+    transform: translateY(0);
+    box-shadow: 0 3px 10px rgba(0, 221, 235, 0.4);
+}
+
+.secondary {
+    background: linear-gradient(135deg, #d3d9df, #6c757d);
+    box-shadow: 0 5px 18px rgba(173, 181, 189, 0.6), inset 0 0 8px rgba(255, 255, 255, 0.2);
+}
+
+.secondary:hover {
+    background: linear-gradient(135deg, #6c757d, #d3d9df);
+    box-shadow: 0 8px 22px rgba(173, 181, 189, 0.8);
+}
+
+#room-code {
+    padding: 8px;
+    font-size: 2.8vmin;
+    margin: 6px;
+    border-radius: 8px;
+    border: none;
+    background: rgba(255, 255, 255, 0.95);
+    color: #1a1a2e;
+    width: 22vmin;
+    text-align: center;
+    box-shadow: 0 3px 10px rgba(0, 221, 235, 0.3);
+    transition: box-shadow 0.3s ease;
+}
+
+#room-code:focus {
+    box-shadow: 0 0 15px rgba(0, 221, 235, 0.5);
+    outline: none;
+}
+
+.input-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+}
+
+#online-error {
+    color: #ff4d4d;
+    font-size: 2.4vmin;
+    margin-top: 6px;
+    text-align: center;
+    max-width: 80%;
+    text-shadow: 0 0 5px #ff4d4d;
+}
+
+.boost-bar {
+    position: absolute;
+    bottom: 2%;
+    width: 30vmin;
+    height: 3vmin;
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 0 8px rgba(0, 0, 0, 0.5);
+    z-index: 20;
+}
+
+#player1-boost {
+    left: 2%;
+}
+
+#player2-boost {
+    right: 2%;
+}
+
+.boost-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #00ddeb, #ffd700);
+    transition: width 0.2s ease-in-out;
+    box-shadow: 0 0 10px rgba(255, 215, 0, 0.7);
+}
+
+#joystick-container {
+    position: fixed;
+    bottom: 5%;
+    left: 5%;
+    width: 18vmin;
+    height: 18vmin;
+    z-index: 40;
+    display: none;
+    touch-action: none;
+}
+
+#joystick-base {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.4);
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+}
+
+#joystick-knob {
+    position: absolute;
+    width: 50%;
+    height: 50%;
+    border-radius: 50%;
+    background: #00ddeb;
+    transform: translate(-50%, -50%);
+    left: 50%;
+    top: 50%;
+    box-shadow: 0 0 15px rgba(0, 221, 235, 0.7);
+    transition: transform 0.1s ease;
+}
+
+#boost-button {
+    position: fixed;
+    bottom: 5%;
+    right: 5%;
+    width: 14vmin;
+    height: 14vmin;
+    border-radius: 50%;
+    background: #ffd700;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 3.5vmin;
+    font-weight: bold;
+    color: #000;
+    z-index: 40;
+    border: none;
+    box-shadow: 0 4px 15px rgba(255, 215, 0, 0.5);
+    transition: all 0.2s ease;
+    touch-action: none;
+    display: none;
+}
+
+#boost-button.active {
+    background: #ccac00;
+    transform: scale(0.95);
+    box-shadow: 0 2px 10px rgba(255, 215, 0, 0.3);
+}
+
+.hidden {
+    display: none !important;
+}
+
+.hidden-on-desktop {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    .hidden-on-desktop {
+        display: block;
+    }
+
+    #start-screen h1, #end-message, #online-menu h1, #settings-menu h1, #pause-menu h1 {
+        font-size: 5vmin;
+        margin-bottom: 12px;
+    }
+
+    .menu-btn {
+        padding: 8px 28px;
+        font-size: 3vmin;
+        margin: 5px;
+    }
+
+    #room-code {
+        width: 26vmin;
+        font-size: 2.6vmin;
+    }
+
+    .boost-bar {
+        width: 25vmin;
+        height: 2.5vmin;
+    }
+
+    #joystick-container {
+        width: 20vmin;
+        height: 20vmin;
+    }
+
+    #boost-button {
+        width: 15vmin;
+        height: 15vmin;
+        font-size: 3vmin;
+    }
+
+    #start-screen p {
+        font-size: 2.2vmin;
+        max-width: 65%;
+    }
+
+    .menu-content {
+        padding: 30px;
+        width: 80vw;
+        max-width: 550px;
+        min-height: 60vh;
+        max-height: 75vh;
+    }
+
+    #start-screen .menu-content {
+        padding: 35px;
+        min-height: 65vh;
+    }
+}
+
+@media (max-width: 480px) {
+    #start-screen h1, #end-message, #online-menu h1, #settings-menu h1, #pause-menu h1 {
+        font-size: 4.5vmin;
+        margin-bottom: 10px;
+    }
+
+    .menu-btn {
+        padding: 7px 24px;
+        font-size: 2.8vmin;
+        margin: 4px;
+    }
+
+    #start-screen p {
+        font-size: 2vmin;
+    }
+
+    #room-code {
+        width: 30vmin;
+        font-size: 2.4vmin;
+    }
+
+    .boost-bar {
+        width: 20vmin;
+        height: 2vmin;
+    }
+
+    #hud, #timer, #power-up-info {
+        font-size: 3vmin;
+    }
+
+    .menu-content {
+        padding: 20px;
+        width: 85vw;
+        max-width: 500px;
+        min-height: 55vh;
+        max-height: 70vh;
+    }
+
+    #start-screen .menu-content {
+        padding: 25px;
+        min-height: 60vh;
+    }
+}
+
+input, select {
+    padding: 7px;
+    font-size: 2.8vmin;
+    margin: 5px;
+    border-radius: 8px;
+    border: none;
+    background: rgba(255, 255, 255, 0.95);
+    color: #1a1a2e;
+    box-shadow: 0 3px 10px rgba(0, 221, 235, 0.3);
+    transition: box-shadow 0.3s ease;
+}
+
+input:focus, select:focus {
+    box-shadow: 0 0 15px rgba(0, 221, 235, 0.5);
+    outline: none;
+}
+
+.menu-content {
+    background: rgba(255, 255, 255, 0.08);
+    padding: 40px;
+    border-radius: 8px;
+    box-shadow: 0 0 20px rgba(0, 221, 235, 0.4);
+    backdrop-filter: blur(10px);
+    animation: fadeInContent 0.6s ease-out;
+    width: 70vw;
+    max-width: 600px;
+    min-height: 70vh;
+    max-height: 80vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 0 5vw;
+}
+
+#start-screen .menu-content {
+    padding: 45px;
+    min-height: 75vh;
+}
+
+@keyframes fadeInContent {
+    from { opacity: 0; transform: scale(0.9); }
+    to { opacity: 1; transform: scale(1); }
+}

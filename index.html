@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Rocket League 2D Aprimorado</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+</head>
+<body>
+    <main id="game-container" role="main">
+        <canvas id="game-canvas" class="game-element hidden" aria-label="Campo de jogo Rocket League 2D"></canvas>
+        <div id="hud" class="game-element hidden" role="status" aria-live="polite">
+            <span id="score" aria-label="Placar do jogo">0 - 0</span>
+        </div>
+        <div id="timer" class="game-element hidden" aria-label="Tempo restante">3:00</div>
+        <div id="power-up-info" class="game-element hidden" aria-label="Informação de Power-Up"></div>
+        <div id="player1-boost" class="boost-bar game-element hidden" aria-label="Boost do Jogador 1 (Azul)">
+            <div class="boost-fill"></div>
+        </div>
+        <div id="player2-boost" class="boost-bar game-element hidden" aria-label="Boost do Jogador 2 (Laranja)">
+            <div class="boost-fill"></div>
+        </div>
+        <section id="start-screen" class="screen" role="dialog" aria-labelledby="start-title">
+            <div class="menu-content">
+                <h1 id="start-title">Rocket League 2D</h1>
+                <p>No PC: WASD + Shift (Azul), Setas + / (Laranja)</p>
+                <p>No Celular: Joystick + Botão de Boost</p>
+                <button id="modo-treino" class="menu-btn" aria-label="Iniciar Modo Treino contra Bot">Modo Treino (Vs Bot)</button>
+                <button id="modo-2jogadores" class="menu-btn" aria-label="Iniciar 2 Jogadores Local">2 Jogadores (Local)</button>
+                <button id="modo-online" class="menu-btn" aria-label="Abrir Menu Online">Modo Online</button>
+                <button id="settings-button" class="menu-btn secondary" aria-label="Abrir Configurações">Configurações</button>
+            </div>
+        </section>
+        <section id="online-menu" class="screen hidden flex-center" role="dialog" aria-labelledby="online-title">
+            <div class="menu-content">
+                <h1 id="online-title">Modo Online</h1>
+                <button id="create-room" class="menu-btn" aria-label="Criar uma nova sala">Criar Sala</button>
+                <div class="input-group">
+                    <input id="room-code" type="text" placeholder="Código da Sala" maxlength="6" aria-label="Digite o código da sala para entrar">
+                    <button id="join-room" class="menu-btn" aria-label="Entrar na sala com o código">Entrar na Sala</button>
+                </div>
+                <button id="back-menu" class="menu-btn secondary" aria-label="Voltar ao menu principal">Voltar</button>
+                <div id="online-error" class="hidden" aria-live="assertive"></div>
+            </div>
+        </section>
+        <section id="settings-menu" class="screen hidden flex-center" role="dialog" aria-labelledby="settings-title">
+            <div class="menu-content">
+                <h1 id="settings-title">Configurações</h1>
+                <label>Sensibilidade do Joystick: <input id="joystick-sensitivity" type="range" min="0.5" max="2" step="0.1" value="1"></label>
+                <label>Tamanho do Joystick: <input id="joystick-size" type="range" min="10" max="25" step="1" value="20"></label>
+                <label>Volume do Som: <input id="sound-volume" type="range" min="0" max="1" step="0.1" value="0.5"></label>
+                <label>Cor do Jogador 1: <input id="player1-color" type="color" value="#0000ff"></label>
+                <label>Cor do Jogador 2: <input id="player2-color" type="color" value="#ff4500"></label>
+                <button id="save-settings" class="menu-btn" aria-label="Salvar configurações">Salvar</button>
+                <button id="back-settings" class="menu-btn secondary" aria-label="Voltar ao menu principal">Voltar</button>
+            </div>
+        </section>
+        <section id="end-screen" class="screen hidden flex-center" role="dialog" aria-labelledby="end-message">
+            <div class="menu-content">
+                <div id="end-message" aria-live="assertive"></div>
+                <button id="restart-button" class="menu-btn" aria-label="Reiniciar o jogo">Reiniciar Jogo</button>
+                <button id="menu-button" class="menu-btn secondary" aria-label="Voltar ao Menu Principal">Voltar ao Menu</button>
+            </div>
+        </section>
+        <section id="pause-menu" class="screen hidden flex-center" role="dialog" aria-labelledby="pause-title">
+            <div class="menu-content">
+                <h1 id="pause-title">Jogo Pausado</h1>
+                <button id="resume-button" class="menu-btn" aria-label="Retomar o jogo">Retomar</button>
+                <button id="quit-button" class="menu-btn secondary" aria-label="Sair para o menu principal">Sair para Menu</button>
+            </div>
+        </section>
+        <div id="mobile-controls" class="hidden-on-desktop game-element hidden">
+            <div id="joystick-container">
+                <div id="joystick-base" class="joystick"></div>
+                <div id="joystick-knob" class="joystick"></div>
+            </div>
+            <button id="boost-button" class="mobile-btn" aria-label="Botão de Boost (pressione e segure)">Boost</button>
+        </div>
+        <audio id="bg-music" loop>
+            <source src="sounds/bgmusic.mp3" type="audio/mpeg">
+        </audio>
+        <audio id="goal-sound">
+            <source src="sounds/goal.mp3" type="audio/mpeg">
+        </audio>
+        <audio id="boost-sound">
+            <source src="sounds/boost.mp3" type="audio/mpeg">
+        </audio>
+        <audio id="collision-sound">
+            <source src="sounds/collision.mp3" type="audio/mpeg">
+        </audio>
+        <audio id="powerup-sound">
+            <source src="sounds/powerup.mp3" type="audio/mpeg">
+        </audio>
+    </main>
+    <script src="script.js"></script>
+</body>
+</html>

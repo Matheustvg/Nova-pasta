@@ -1,0 +1,1688 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Rocket League 2D Aprimorado</title>
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            font-family: 'Montserrat', sans-serif;
+            color: #ffffff;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background: #0d1117;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        #hud {
+            position: absolute;
+            top: 2%;
+            left: 2%;
+            right: 2%;
+            display: flex;
+            justify-content: space-between;
+            font-size: 4vmin;
+            font-weight: 700;
+            text-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        #timer {
+            position: absolute;
+            top: 2%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 4vmin;
+            font-weight: 700;
+            text-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        #power-up-info {
+            position: absolute;
+            bottom: 2%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 3.5vmin;
+            text-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        #pause-menu {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 25;
+            color: white;
+            font-size: 5vmin;
+        }
+
+        #pause-menu button {
+            padding: 15px 30px;
+            font-size: 4vmin;
+            background: linear-gradient(135deg, #ff9500, #ff5e00);
+            border: none;
+            color: white;
+            border-radius: 10px;
+            cursor: pointer;
+            margin: 10px;
+            transition: transform 0.2s ease;
+            box-shadow: 0 4px 15px rgba(255, 149, 0, 0.5);
+        }
+
+        #pause-menu button:hover {
+            transform: scale(1.05);
+        }
+
+        #start-screen, #end-screen, #online-menu, #settings-menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, rgba(0, 0, 0, 0.9), rgba(32, 58, 67, 0.8));
+            z-index: 30;
+            transition: opacity 0.3s ease-in-out;
+            border: 2px solid #ff9500;
+            border-radius: 20px;
+            box-shadow: 0 0 30px #ff9500;
+        }
+
+        .flex-center {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #start-screen h1, #end-message, #online-menu h1, #settings-menu h1 {
+            font-size: 10vmin;
+            text-shadow: 0 0 15px #ff9500;
+            margin-bottom: 20px;
+            animation: glow 1.5s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 10px #ff9500, 0 0 20px #ff9500; }
+            to { text-shadow: 0 0 20px #ff9500, 0 0 30px #ff9500; }
+        }
+
+        #start-screen p {
+            font-size: 3.5vmin;
+            margin: 8px 0;
+            text-align: center;
+            opacity: 0.85;
+            max-width: 80%;
+            text-shadow: 0 0 5px #ffffff;
+        }
+
+        .menu-btn {
+            padding: 15px 30px;
+            font-size: 4.5vmin;
+            background: linear-gradient(135deg, #ff9500, #ff5e00);
+            border: none;
+            color: white;
+            border-radius: 10px;
+            cursor: pointer;
+            margin: 10px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+            box-shadow: 0 4px 15px rgba(255, 149, 0, 0.5);
+            z-index: 35;
+        }
+
+        .menu-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(255, 149, 0, 0.7);
+            background: linear-gradient(135deg, #ff5e00, #ff9500);
+        }
+
+        .menu-btn:active {
+            transform: scale(0.95);
+            box-shadow: 0 2px 10px rgba(255, 149, 0, 0.3);
+        }
+
+        .secondary {
+            background: linear-gradient(135deg, #6c757d, #495057);
+            box-shadow: 0 4px 15px rgba(108, 117, 125, 0.5);
+        }
+
+        .secondary:hover {
+            background: linear-gradient(135deg, #495057, #6c757d);
+            box-shadow: 0 6px 20px rgba(108, 117, 125, 0.7);
+        }
+
+        #room-code {
+            padding: 12px;
+            font-size: 3.5vmin;
+            margin: 10px;
+            border-radius: 8px;
+            border: none;
+            background: #ffffff;
+            color: #333;
+            width: 25vmin;
+            text-align: center;
+        }
+
+        .input-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        #online-error {
+            color: #ff4d4d;
+            font-size: 3vmin;
+            margin-top: 10px;
+            text-align: center;
+            max-width: 80%;
+        }
+
+        .boost-bar {
+            position: absolute;
+            bottom: 2%;
+            width: 30vmin;
+            height: 3vmin;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 0 8px rgba(0, 0, 0, 0.5);
+            z-index: 20;
+        }
+
+        #player1-boost {
+            left: 2%;
+        }
+
+        #player2-boost {
+            right: 2%;
+        }
+
+        .boost-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff9500, #ffd700);
+            transition: width 0.2s ease-in-out;
+            box-shadow: 0 0 10px rgba(255, 215, 0, 0.7);
+        }
+
+        #joystick-container {
+            position: fixed;
+            bottom: 5%;
+            left: 5%;
+            width: 18vmin;
+            height: 18vmin;
+            z-index: 40;
+            display: none;
+            touch-action: none;
+        }
+
+        #joystick-base {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.4);
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+
+        #joystick-knob {
+            position: absolute;
+            width: 50%;
+            height: 50%;
+            border-radius: 50%;
+            background: #ff9500;
+            transform: translate(-50%, -50%);
+            left: 50%;
+            top: 50%;
+            box-shadow: 0 0 10px rgba(255, 149, 0, 0.7);
+            transition: transform 0.1s ease;
+        }
+
+        #boost-button {
+            position: fixed;
+            bottom: 5%;
+            right: 5%;
+            width: 14vmin;
+            height: 14vmin;
+            border-radius: 50%;
+            background: #ffd700;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 3.5vmin;
+            font-weight: bold;
+            color: #000;
+            z-index: 40;
+            border: none;
+            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.5);
+            transition: transform 0.2s ease, background 0.2s ease;
+            touch-action: none;
+            display: none;
+        }
+
+        #boost-button.active {
+            background: #ccac00;
+            transform: scale(0.95);
+            box-shadow: 0 2px 10px rgba(255, 215, 0, 0.3);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .hidden-on-desktop {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .hidden-on-desktop {
+                display: block;
+            }
+
+            #start-screen h1, #end-message, #online-menu h1, #settings-menu h1 {
+                font-size: 8vmin;
+            }
+
+            .menu-btn {
+                padding: 12px 25px;
+                font-size: 4vmin;
+                margin: 8px;
+            }
+
+            #room-code {
+                width: 30vmin;
+                font-size: 3vmin;
+            }
+
+            .boost-bar {
+                width: 25vmin;
+                height: 2.5vmin;
+            }
+
+            #joystick-container {
+                width: 20vmin;
+                height: 20vmin;
+            }
+
+            #boost-button {
+                width: 15vmin;
+                height: 15vmin;
+                font-size: 3vmin;
+            }
+        }
+
+        @media (max-width: 480px) {
+            #start-screen h1, #end-message, #online-menu h1, #settings-menu h1 {
+                font-size: 7vmin;
+            }
+
+            .menu-btn {
+                padding: 10px 20px;
+                font-size: 3.5vmin;
+            }
+
+            #start-screen p {
+                font-size: 3vmin;
+            }
+
+            #room-code {
+                width: 35vmin;
+                font-size: 2.8vmin;
+            }
+
+            .boost-bar {
+                width: 20vmin;
+                height: 2vmin;
+            }
+
+            #hud, #timer, #power-up-info {
+                font-size: 3vmin;
+            }
+        }
+
+        input, select {
+            padding: 10px;
+            font-size: 3.5vmin;
+            margin: 8px;
+            border-radius: 8px;
+            border: none;
+            background: #ffffff;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <main id="game-container" role="main">
+        <canvas id="game-canvas" class="game-element hidden" aria-label="Campo de jogo Rocket League 2D"></canvas>
+        <div id="hud" class="game-element hidden" role="status" aria-live="polite">
+            <span id="score" aria-label="Placar do jogo">0 - 0</span>
+        </div>
+        <div id="timer" class="game-element hidden" aria-label="Tempo restante">3:00</div>
+        <div id="power-up-info" class="game-element hidden" aria-label="Informação de Power-Up"></div>
+        <div id="player1-boost" class="boost-bar game-element hidden" aria-label="Boost do Jogador 1 (Azul)">
+            <div class="boost-fill"></div>
+        </div>
+        <div id="player2-boost" class="boost-bar game-element hidden" aria-label="Boost do Jogador 2 (Laranja)">
+            <div class="boost-fill"></div>
+        </div>
+        <section id="start-screen" class="screen" role="dialog" aria-labelledby="start-title">
+            <h1 id="start-title">Rocket League 2D Aprimorado</h1>
+            <p>No PC: WASD + Shift para Azul, Setas + / para Laranja</p>
+            <p>No Celular: Joystick + Botão de Boost</p>
+            <button id="modo-treino" class="menu-btn" aria-label="Iniciar Modo Treino contra Bot">Modo Treino (Vs Bot)</button>
+            <button id="modo-2jogadores" class="menu-btn" aria-label="Iniciar 2 Jogadores Local">2 Jogadores (Local)</button>
+            <button id="modo-online" class="menu-btn" aria-label="Abrir Menu Online">Modo Online</button>
+            <button id="settings-button" class="menu-btn secondary" aria-label="Abrir Configurações">Configurações</button>
+        </section>
+        <section id="online-menu" class="screen hidden flex-center" role="dialog" aria-labelledby="online-title">
+            <h1 id="online-title">Modo Online</h1>
+            <div class="menu-content">
+                <button id="create-room" class="menu-btn" aria-label="Criar uma nova sala">Criar Sala</button>
+                <div class="input-group">
+                    <input id="room-code" type="text" placeholder="Código da Sala" maxlength="6" aria-label="Digite o código da sala para entrar">
+                    <button id="join-room" class="menu-btn" aria-label="Entrar na sala com o código">Entrar na Sala</button>
+                </div>
+                <button id="back-menu" class="menu-btn secondary" aria-label="Voltar ao menu principal">Voltar</button>
+                <div id="online-error" class="hidden" aria-live="assertive"></div>
+            </div>
+        </section>
+        <section id="settings-menu" class="screen hidden flex-center" role="dialog" aria-labelledby="settings-title">
+            <h1 id="settings-title">Configurações</h1>
+            <div class="menu-content">
+                <label>Sensibilidade do Joystick: <input id="joystick-sensitivity" type="range" min="0.5" max="2" step="0.1" value="1"></label>
+                <label>Tamanho do Joystick: <input id="joystick-size" type="range" min="10" max="25" step="1" value="20"></label>
+                <label>Volume do Som: <input id="sound-volume" type="range" min="0" max="1" step="0.1" value="0.5"></label>
+                <label>Cor do Jogador 1: <input id="player1-color" type="color" value="#0000ff"></label>
+                <label>Cor do Jogador 2: <input id="player2-color" type="color" value="#ff4500"></label>
+                <button id="save-settings" class="menu-btn" aria-label="Salvar configurações">Salvar</button>
+                <button id="back-settings" class="menu-btn secondary" aria-label="Voltar ao menu principal">Voltar</button>
+            </div>
+        </section>
+        <section id="end-screen" class="screen hidden flex-center" role="dialog" aria-labelledby="end-message">
+            <div class="end-content">
+                <div id="end-message" aria-live="assertive"></div>
+                <button id="restart-button" class="menu-btn" aria-label="Reiniciar o jogo">Reiniciar Jogo</button>
+                <button id="menu-button" class="menu-btn secondary" aria-label="Voltar ao Menu Principal">Voltar ao Menu</button>
+            </div>
+        </section>
+        <section id="pause-menu" class="screen hidden flex-center" role="dialog" aria-labelledby="pause-title">
+            <h1 id="pause-title">Jogo Pausado</h1>
+            <button id="resume-button" class="menu-btn" aria-label="Retomar o jogo">Retomar</button>
+            <button id="quit-button" class="menu-btn secondary" aria-label="Sair para o menu principal">Sair para Menu</button>
+        </section>
+        <div id="mobile-controls" class="hidden-on-desktop game-element hidden">
+            <div id="joystick-container">
+                <div id="joystick-base" class="joystick"></div>
+                <div id="joystick-knob" class="joystick"></div>
+            </div>
+            <button id="boost-button" class="mobile-btn" aria-label="Botão de Boost (pressione e segure)">Boost</button>
+        </div>
+        <audio id="bg-music" loop>
+            <source src="sounds/bgmusic.mp3" type="audio/mpeg">
+        </audio>
+        <audio id="goal-sound">
+            <source src="sounds/goal.mp3" type="audio/mpeg">
+        </audio>
+        <audio id="boost-sound">
+            <source src="sounds/boost.mp3" type="audio/mpeg">
+        </audio>
+        <audio id="collision-sound">
+            <source src="sounds/collision.mp3" type="audio/mpeg">
+        </audio>
+        <audio id="powerup-sound">
+            <source src="sounds/powerup.mp3" type="audio/mpeg">
+        </audio>
+    </main>
+    <script>
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const timerElement = document.getElementById('timer');
+        const powerUpInfo = document.getElementById('power-up-info');
+        const startScreen = document.getElementById('start-screen');
+        const onlineMenu = document.getElementById('online-menu');
+        const settingsMenu = document.getElementById('settings-menu');
+        const endScreen = document.getElementById('end-screen');
+        const endMessage = document.getElementById('end-message');
+        const pauseMenu = document.getElementById('pause-menu');
+        const resumeButton = document.getElementById('resume-button');
+        const quitButton = document.getElementById('quit-button');
+        const modoTreinoButton = document.getElementById('modo-treino');
+        const modo2JogadoresButton = document.getElementById('modo-2jogadores');
+        const modoOnlineButton = document.getElementById('modo-online');
+        const createRoomButton = document.getElementById('create-room');
+        const joinRoomButton = document.getElementById('join-room');
+        const roomCodeInput = document.getElementById('room-code');
+        const backMenuButton = document.getElementById('back-menu');
+        const settingsButton = document.getElementById('settings-button');
+        const saveSettingsButton = document.getElementById('save-settings');
+        const backSettingsButton = document.getElementById('back-settings');
+        const restartButton = document.getElementById('restart-button');
+        const menuButton = document.getElementById('menu-button');
+        const player1BoostFill = document.querySelector('#player1-boost .boost-fill');
+        const player2BoostFill = document.querySelector('#player2-boost .boost-fill');
+        const joystickContainer = document.getElementById('joystick-container');
+        const joystickKnob = document.getElementById('joystick-knob');
+        const boostButton = document.getElementById('boost-button');
+        const hud = document.getElementById('hud');
+        const onlineError = document.getElementById('online-error');
+        const bgMusic = document.getElementById('bg-music');
+
+        // Adjust canvas size
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        let FIELD_WIDTH = canvas.width;
+        let FIELD_HEIGHT = canvas.height;
+
+        // Game constants
+        const CAR_WIDTH = FIELD_WIDTH * 0.05;
+        const CAR_HEIGHT = FIELD_HEIGHT * 0.033;
+        const BALL_RADIUS = FIELD_HEIGHT * 0.025;
+        const GOAL_HEIGHT = FIELD_HEIGHT * 0.25;
+        const BOOST_MAX = 100;
+        const BOOST_CONSUME = 1.2;
+        const BOOST_REGEN = 1.0;
+        const THRUST_POWER = 0.3;
+        const BOOST_THRUST = 0.5;
+        const TURN_SPEED = 0.1;
+        const FRICTION = 0.98;
+        const BOUNCE = -0.9;
+        const MAX_SPEED = 8;
+        const BOOST_SPEED = 12;
+
+        // Game state
+        let gameRunning = false;
+        let isPaused = false;
+        let isSinglePlayer = false;
+        let isOnline = false;
+        let isHost = false;
+        let socket = null;
+        let roomCode = null;
+        let isMobile = /Mobi|Android/i.test(navigator.userAgent);
+        let timeLeft = 180;
+        let score = { blue: 0, orange: 0 };
+        let goalTimer = 0;
+        let particles = [];
+        let boostPads = [];
+        let powerUps = [];
+        let settings = {
+            joystickSensitivity: 1,
+            joystickSize: 20,
+            soundVolume: 0.5,
+            player1Color: '#0000ff',
+            player2Color: '#ff4500'
+        };
+
+        // Touch controls
+        let touchControls = { left: false, right: false, forward: false, backward: false, boost: false };
+        let joystickActive = false;
+        let joystickStartX = 0;
+        let joystickStartY = 0;
+        let joystickDeltaX = 0;
+        let joystickDeltaY = 0;
+        let touchId = null;
+
+        // Audio setup
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        audioContext.resume().catch(err => console.error('Erro ao retomar audio context:', err));
+        const sounds = {
+            goal: document.getElementById('goal-sound'),
+            boost: document.getElementById('boost-sound'),
+            collision: document.getElementById('collision-sound'),
+            powerUp: document.getElementById('powerup-sound')
+        };
+
+        // Mobile controls setup
+        if (isMobile) {
+            joystickContainer.style.display = 'block';
+            boostButton.style.display = 'flex';
+            joystickContainer.style.width = `${settings.joystickSize}vmin`;
+            joystickContainer.style.height = `${settings.joystickSize}vmin`;
+        }
+
+        // Joystick touch events
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            for (let touch of e.changedTouches) {
+                const rect = canvas.getBoundingClientRect();
+                const x = touch.clientX - rect.left;
+                const y = touch.clientY - rect.top;
+
+                if (x < FIELD_WIDTH / 2 && y > FIELD_HEIGHT / 2 && !joystickActive) {
+                    joystickActive = true;
+                    joystickStartX = x;
+                    joystickStartY = y;
+                    joystickContainer.style.left = `${(x / FIELD_WIDTH * 100)}%`;
+                    joystickContainer.style.bottom = `${((FIELD_HEIGHT - y) / FIELD_HEIGHT * 100)}%`;
+                    touchId = touch.identifier;
+                    if (navigator.vibrate) navigator.vibrate(50);
+                }
+            }
+        });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            for (let touch of e.changedTouches) {
+                if (touch.identifier === touchId) {
+                    const rect = canvas.getBoundingClientRect();
+                    const x = touch.clientX - rect.left;
+                    const y = touch.clientY - rect.top;
+                    joystickDeltaX = (x - joystickStartX) * settings.joystickSensitivity;
+                    joystickDeltaY = (y - joystickStartY) * settings.joystickSensitivity;
+                    const dist = Math.sqrt(joystickDeltaX ** 2 + joystickDeltaY ** 2);
+                    const maxDist = FIELD_HEIGHT * 0.1;
+                    if (dist > maxDist) {
+                        joystickDeltaX = (joystickDeltaX / dist) * maxDist;
+                        joystickDeltaY = (joystickDeltaY / dist) * maxDist;
+                    }
+                    joystickKnob.style.left = `calc(50% + ${joystickDeltaX}px)`;
+                    joystickKnob.style.top = `calc(50% + ${joystickDeltaY}px)`;
+
+                    touchControls.left = joystickDeltaX < -30;
+                    touchControls.right = joystickDeltaX > 30;
+                    touchControls.forward = joystickDeltaY < -30;
+                    touchControls.backward = joystickDeltaY > 30;
+                }
+            }
+        });
+
+        canvas.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            for (let touch of e.changedTouches) {
+                if (touch.identifier === touchId) {
+                    joystickActive = false;
+                    touchId = null;
+                    joystickKnob.style.left = '50%';
+                    joystickKnob.style.top = '50%';
+                    touchControls.left = false;
+                    touchControls.right = false;
+                    touchControls.forward = false;
+                    touchControls.backward = false;
+                }
+            }
+        });
+
+        boostButton.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            touchControls.boost = true;
+            boostButton.classList.add('active');
+            if (navigator.vibrate) navigator.vibrate(50);
+        });
+
+        boostButton.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            touchControls.boost = false;
+            boostButton.classList.remove('active');
+        });
+
+        // Helper function
+        function isInGoalY(y) {
+            return y > (FIELD_HEIGHT - GOAL_HEIGHT) / 2 && y < (FIELD_HEIGHT + GOAL_HEIGHT) / 2;
+        }
+
+        // Particle class
+        class Particle {
+            constructor(x, y, vx, vy, life, color = '#ff9500', size = 3) {
+                this.x = x;
+                this.y = y;
+                this.vx = vx;
+                this.vy = vy;
+                this.life = life;
+                this.color = color;
+                this.size = size;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.life--;
+                this.size *= 0.95;
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = `${this.color}${Math.floor(this.life / 30 * 255).toString(16).padStart(2, '0')}`;
+                ctx.fill();
+            }
+        }
+
+        // PowerUp class
+        class PowerUp {
+            constructor(x, y, type) {
+                this.x = x;
+                this.y = y;
+                this.type = type; // 'speed' ou 'magnet'
+                this.active = true;
+                this.timer = 0;
+                this.scale = 1;
+            }
+            update() {
+                if (!this.active) {
+                    this.timer--;
+                    if (this.timer <= 0) this.active = true;
+                } else {
+                    this.scale = 1 + Math.sin(Date.now() / 300) * 0.2;
+                }
+            }
+            draw() {
+                if (this.active) {
+                    ctx.save();
+                    ctx.translate(this.x, this.y);
+                    ctx.scale(this.scale, this.scale);
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 15, 0, Math.PI * 2);
+                    ctx.fillStyle = this.type === 'speed' ? '#ff0000' : '#00ff00';
+                    ctx.shadowColor = this.type === 'speed' ? '#ff0000' : '#00ff00';
+                    ctx.shadowBlur = 25;
+                    ctx.fill();
+                    ctx.restore();
+                }
+            }
+            apply(car) {
+                if (this.active) {
+                    const dx = this.x - (car.x + CAR_WIDTH / 2);
+                    const dy = this.y - (car.y + CAR_HEIGHT / 2);
+                    if (Math.sqrt(dx * dx + dy * dy) < 25) {
+                        car.powerUp = this.type;
+                        car.powerUpTimer = 600;
+                        this.active = false;
+                        this.timer = 600;
+                        for (let i = 0; i < 20; i++) {
+                            particles.push(new Particle(this.x, this.y, Math.random() * 4 - 2, Math.random() * 4 - 2, 30, this.type === 'speed' ? '#ff0000' : '#00ff00', 4));
+                        }
+                        powerUpInfo.textContent = `Power-Up: ${this.type === 'speed' ? 'Velocidade' : 'Ímã'}`;
+                        if (sounds.powerUp) {
+                            sounds.powerUp.currentTime = 0;
+                            sounds.powerUp.volume = settings.soundVolume;
+                            sounds.powerUp.play();
+                        }
+                        if (navigator.vibrate) navigator.vibrate(100);
+                    }
+                }
+            }
+        }
+
+        // BoostPad class
+        class BoostPad {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.active = true;
+                this.timer = 0;
+                this.scale = 1;
+            }
+            update() {
+                if (!this.active) {
+                    this.timer--;
+                    if (this.timer <= 0) this.active = true;
+                } else {
+                    this.scale = 1 + Math.sin(Date.now() / 500) * 0.1;
+                }
+            }
+            draw() {
+                if (this.active) {
+                    ctx.save();
+                    ctx.translate(this.x, this.y);
+                    ctx.scale(this.scale, this.scale);
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 12, 0, Math.PI * 2);
+                    ctx.fillStyle = '#ffd700';
+                    ctx.shadowColor = '#ffd700';
+                    ctx.shadowBlur = 20;
+                    ctx.fill();
+                    ctx.restore();
+                }
+            }
+            checkCar(car) {
+                if (this.active) {
+                    const dx = this.x - (car.x + CAR_WIDTH / 2);
+                    const dy = this.y - (car.y + CAR_HEIGHT / 2);
+                    if (Math.sqrt(dx * dx + dy * dy) < 25) {
+                        car.boost = BOOST_MAX;
+                        this.active = false;
+                        this.timer = 500;
+                        for (let i = 0; i < 20; i++) {
+                            particles.push(new Particle(this.x, this.y, Math.random() * 4 - 2, Math.random() * 4 - 2, 30, '#ffd700', 4));
+                        }
+                        if (sounds.boost) {
+                            sounds.boost.currentTime = 0;
+                            sounds.boost.volume = settings.soundVolume;
+                            sounds.boost.play();
+                        }
+                        if (navigator.vibrate) navigator.vibrate(50);
+                    }
+                }
+            }
+        }
+
+        // Car class
+        class Car {
+            constructor(x, y, color, controls, angle) {
+                this.x = x;
+                this.y = y;
+                this.vx = 0;
+                this.vy = 0;
+                this.angle = angle;
+                this.boost = BOOST_MAX;
+                this.color = color;
+                this.controls = controls;
+                this.usingBoost = false;
+                this.powerUp = null;
+                this.powerUpTimer = 0;
+            }
+
+            physicsUpdate() {
+                this.vx *= FRICTION;
+                this.vy *= FRICTION;
+                this.x += this.vx;
+                this.y += this.vy;
+
+                // Impedir que passem das bordas sem quicar
+                if (this.x < 0) {
+                    this.x = 0;
+                    this.vx = 0;
+                }
+                if (this.x > FIELD_WIDTH - CAR_WIDTH) {
+                    this.x = FIELD_WIDTH - CAR_WIDTH;
+                    this.vx = 0;
+                }
+                if (this.y < 0) {
+                    this.y = 0;
+                    this.vy = 0;
+                }
+                if (this.y > FIELD_HEIGHT - CAR_HEIGHT) {
+                    this.y = FIELD_HEIGHT - CAR_HEIGHT;
+                    this.vy = 0;
+                }
+            }
+
+            playerUpdate(keys) {
+                let thrust = THRUST_POWER;
+                this.speedCap = MAX_SPEED;
+                this.usingBoost = false;
+
+                let left = keys[this.controls.left] || touchControls.left;
+                let right = keys[this.controls.right] || touchControls.right;
+                let forward = keys[this.controls.forward] || touchControls.forward;
+                let backward = keys[this.controls.backward] || touchControls.backward;
+                let boost = keys[this.controls.boost] || touchControls.boost;
+
+                if (boost && this.boost > 0) {
+                    thrust = BOOST_THRUST;
+                    this.speedCap = BOOST_SPEED;
+                    this.boost -= BOOST_CONSUME;
+                    if (this.boost < 0) this.boost = 0;
+                    this.usingBoost = true;
+                    if (sounds.boost) {
+                        sounds.boost.currentTime = 0;
+                        sounds.boost.volume = settings.soundVolume;
+                        sounds.boost.play();
+                    }
+                } else {
+                    this.boost += BOOST_REGEN;
+                    if (this.boost > BOOST_MAX) this.boost = BOOST_MAX;
+                }
+
+                if (this.powerUp === 'speed' && this.powerUpTimer > 0) {
+                    thrust *= 1.5;
+                    this.speedCap *= 1.5;
+                    this.powerUpTimer--;
+                    if (this.powerUpTimer <= 0) {
+                        this.powerUp = null;
+                        powerUpInfo.textContent = '';
+                    }
+                } else if (this.powerUpTimer > 0) {
+                    this.powerUpTimer--;
+                    if (this.powerUpTimer <= 0) {
+                        this.powerUp = null;
+                        powerUpInfo.textContent = '';
+                    }
+                }
+
+                if (left) this.angle -= TURN_SPEED;
+                if (right) this.angle += TURN_SPEED;
+
+                if (forward) {
+                    this.vx += Math.cos(this.angle) * thrust;
+                    this.vy += Math.sin(this.angle) * thrust;
+                }
+                if (backward) {
+                    this.vx -= Math.cos(this.angle) * thrust;
+                    this.vy -= Math.sin(this.angle) * thrust;
+                }
+
+                const speed = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
+                if (speed > this.speedCap) {
+                    const ratio = this.speedCap / speed;
+                    this.vx *= ratio;
+                    this.vy *= ratio;
+                }
+
+                this.physicsUpdate();
+
+                if (this.usingBoost) {
+                    for (let i = 0; i < 5; i++) {
+                        const angle = this.angle + Math.PI + Math.random() * 0.4 - 0.2;
+                        const boostSpeed = Math.random() * 4 + 3;
+                        particles.push(new Particle(
+                            this.x + CAR_WIDTH / 2 + Math.cos(angle) * (CAR_WIDTH / 2),
+                            this.y + CAR_HEIGHT / 2 + Math.sin(angle) * (CAR_HEIGHT / 2),
+                            Math.cos(angle) * boostSpeed,
+                            Math.sin(angle) * boostSpeed,
+                            25
+                        ));
+                    }
+                }
+            }
+
+            aiUpdate(ball) {
+                let thrust = THRUST_POWER;
+                this.speedCap = MAX_SPEED;
+                this.usingBoost = false;
+
+                const carCenterX = this.x + CAR_WIDTH / 2;
+                const carCenterY = this.y + CAR_HEIGHT / 2;
+                let targetX = ball.x + ball.vx * 15;
+                let targetY = ball.y + ball.vy * 15;
+                const dx = targetX - carCenterX;
+                const dy = targetY - carCenterY;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                let targetAngle = Math.atan2(dy, dx);
+
+                if (ball.vx < 0 && ball.x > FIELD_WIDTH / 2) {
+                    targetX = FIELD_WIDTH * 0.9;
+                    targetY = ball.y + (ball.vy / (Math.abs(ball.vx) < 0.01 ? 0.01 : ball.vx)) * (targetX - ball.x);
+                    targetY = Math.max(0, Math.min(targetY, FIELD_HEIGHT));
+                    targetAngle = Math.atan2(targetY - carCenterY, targetX - carCenterX);
+                }
+
+                let angleDiff = targetAngle - this.angle;
+                angleDiff = (angleDiff + Math.PI) % (2 * Math.PI) - Math.PI;
+                if (Math.abs(angleDiff) > TURN_SPEED) {
+                    this.angle += Math.sign(angleDiff) * TURN_SPEED;
+                } else {
+                    this.angle = targetAngle;
+                }
+
+                if (Math.abs(angleDiff) < Math.PI / 4) {
+                    this.vx += Math.cos(this.angle) * thrust;
+                    this.vy += Math.sin(this.angle) * thrust;
+                }
+
+                if (dist > 150 && this.boost > 20) {
+                    thrust = BOOST_THRUST;
+                    this.speedCap = BOOST_SPEED;
+                    this.boost -= BOOST_CONSUME;
+                    this.usingBoost = true;
+                    if (sounds.boost) {
+                        sounds.boost.currentTime = 0;
+                        sounds.boost.volume = settings.soundVolume;
+                        sounds.boost.play();
+                    }
+                } else {
+                    this.boost += BOOST_REGEN;
+                    if (this.boost > BOOST_MAX) this.boost = BOOST_MAX;
+                }
+
+                const speed = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
+                if (speed > this.speedCap) {
+                    const ratio = this.speedCap / speed;
+                    this.vx *= ratio;
+                    this.vy *= ratio;
+                }
+
+                this.physicsUpdate();
+
+                if (this.usingBoost) {
+                    for (let i = 0; i < 5; i++) {
+                        const angleRand = this.angle + Math.PI + Math.random() * 0.4 - 0.2;
+                        const boostSpeed = Math.random() * 4 + 3;
+                        particles.push(new Particle(
+                            this.x + CAR_WIDTH / 2 + Math.cos(angleRand) * (CAR_WIDTH / 2),
+                            this.y + CAR_HEIGHT / 2 + Math.sin(angleRand) * (CAR_HEIGHT / 2),
+                            Math.cos(angleRand) * boostSpeed,
+                            Math.sin(angleRand) * boostSpeed,
+                            25
+                        ));
+                    }
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x + CAR_WIDTH / 2, this.y + CAR_HEIGHT / 2);
+                ctx.rotate(this.angle);
+                ctx.fillStyle = this.color;
+                ctx.shadowColor = this.powerUp ? (this.powerUp === 'speed' ? '#ff0000' : '#00ff00') : this.color;
+                ctx.shadowBlur = 15;
+                ctx.fillRect(-CAR_WIDTH / 2, -CAR_HEIGHT / 2, CAR_WIDTH, CAR_HEIGHT);
+                ctx.beginPath();
+                ctx.moveTo(CAR_WIDTH / 2, 0);
+                ctx.lineTo(CAR_WIDTH / 2 - 10, -CAR_HEIGHT / 2 + 5);
+                ctx.lineTo(CAR_WIDTH / 2 - 10, CAR_HEIGHT / 2 - 5);
+                ctx.closePath();
+                ctx.fillStyle = '#ffffff';
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // Ball class
+        class Ball {
+            constructor() {
+                this.reset();
+            }
+
+            reset() {
+                this.x = FIELD_WIDTH / 2;
+                this.y = FIELD_HEIGHT / 2;
+                this.vx = 0;
+                this.vy = 0;
+            }
+
+            update() {
+                this.vx *= FRICTION;
+                this.vy *= FRICTION;
+                this.x += this.vx;
+                this.y += this.vy;
+
+                if (this.x < BALL_RADIUS && !isInGoalY(this.y)) {
+                    this.x = BALL_RADIUS;
+                    this.vx *= BOUNCE;
+                }
+                if (this.x > FIELD_WIDTH - BALL_RADIUS && !isInGoalY(this.y)) {
+                    this.x = FIELD_WIDTH - BALL_RADIUS;
+                    this.vx *= BOUNCE;
+                }
+                if (this.y < BALL_RADIUS) {
+                    this.y = BALL_RADIUS;
+                    this.vy *= BOUNCE;
+                }
+                if (this.y > FIELD_HEIGHT - BALL_RADIUS) {
+                    this.y = FIELD_HEIGHT - BALL_RADIUS;
+                    this.vy *= BOUNCE;
+                }
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, BALL_RADIUS, 0, Math.PI * 2);
+                ctx.fillStyle = '#ffffff';
+                ctx.shadowColor = '#ffffff';
+                ctx.shadowBlur = 15;
+                ctx.fill();
+            }
+        }
+
+        // Collision detection
+        function checkCollision(car, ball) {
+            const rectCenterX = car.x + CAR_WIDTH / 2;
+            const rectCenterY = car.y + CAR_HEIGHT / 2;
+            const rotation = car.angle;
+
+            const dx = ball.x - rectCenterX;
+            const dy = ball.y - rectCenterY;
+            const unrotatedX = dx * Math.cos(-rotation) - dy * Math.sin(-rotation) + rectCenterX;
+            const unrotatedY = dx * Math.sin(-rotation) + dy * Math.cos(-rotation) + rectCenterY;
+
+            let closestX = Math.max(car.x, Math.min(unrotatedX, car.x + CAR_WIDTH));
+            let closestY = Math.max(car.y, Math.min(unrotatedY, car.y + CAR_HEIGHT));
+
+            const distX = unrotatedX - closestX;
+            const distY = unrotatedY - closestY;
+            const distance = Math.sqrt(distX * distX + distY * distY);
+
+            if (distance <= BALL_RADIUS) {
+                const penetration = BALL_RADIUS - distance + 0.5;
+                let normalX = distX / distance;
+                let normalY = distY / distance;
+                if (distance === 0) {
+                    normalX = 0;
+                    normalY = 1;
+                }
+
+                const rotatedNormalX = normalX * Math.cos(rotation) - normalY * Math.sin(rotation);
+                const rotatedNormalY = normalX * Math.sin(rotation) + normalY * Math.cos(rotation);
+
+                ball.x += rotatedNormalX * penetration;
+                ball.y += rotatedNormalY * penetration;
+
+                let boostFactor = car.powerUp === 'speed' ? 1.5 : 1;
+                const angle = Math.atan2(rotatedNormalY, rotatedNormalX);
+                const relativeSpeed = Math.sqrt(car.vx * car.vx + car.vy * car.vy);
+                ball.vx = Math.cos(angle) * (8 * boostFactor + relativeSpeed * 0.6) + car.vx * 0.9;
+                ball.vy = Math.sin(angle) * (8 * boostFactor + relativeSpeed * 0.6) + car.vy * 0.9;
+
+                if (car.powerUp === 'magnet') {
+                    const dx = car.x + CAR_WIDTH / 2 - ball.x;
+                    const dy = car.y + CAR_HEIGHT / 2 - ball.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < 100) {
+                        ball.vx += (dx / dist) * 0.5;
+                        ball.vy += (dy / dist) * 0.5;
+                    }
+                }
+
+                for (let i = 0; i < 15; i++) {
+                    particles.push(new Particle(ball.x, ball.y, Math.random() * 6 - 3, Math.random() * 6 - 3, 20, '#ffffff'));
+                }
+                if (sounds.collision) {
+                    sounds.collision.currentTime = 0;
+                    sounds.collision.volume = settings.soundVolume;
+                    sounds.collision.play();
+                }
+                if (navigator.vibrate) navigator.vibrate(100);
+            }
+        }
+
+        function checkCarCollision(car1, car2) {
+            const dx = (car1.x + CAR_WIDTH / 2) - (car2.x + CAR_WIDTH / 2);
+            const dy = (car1.y + CAR_HEIGHT / 2) - (car2.y + CAR_HEIGHT / 2);
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            const minDist = (CAR_WIDTH + CAR_HEIGHT) / 2;
+
+            if (dist < minDist) {
+                const angle = Math.atan2(dy, dx);
+                const overlap = minDist - dist + 0.1;
+                car1.x += Math.cos(angle) * overlap / 2;
+                car1.y += Math.sin(angle) * overlap / 2;
+                car2.x -= Math.cos(angle) * overlap / 2;
+                car2.y -= Math.sin(angle) * overlap / 2;
+
+                const relativeVx = car1.vx - car2.vx;
+                const relativeVy = car1.vy - car2.vy;
+                const normalVx = Math.cos(angle) * relativeVx + Math.sin(angle) * relativeVy;
+                const normalVy = -Math.sin(angle) * relativeVx + Math.cos(angle) * relativeVy;
+
+                car1.vx -= Math.cos(angle) * normalVx;
+                car1.vy -= Math.sin(angle) * normalVx;
+                car2.vx += Math.cos(angle) * normalVx;
+                car2.vy += Math.sin(angle) * normalVx;
+
+                car1.vx += Math.cos(angle + Math.PI / 2) * normalVy * 0.5;
+                car1.vy += Math.sin(angle + Math.PI / 2) * normalVy * 0.5;
+                car2.vx += Math.cos(angle + Math.PI / 2) * normalVy * 0.5;
+                car2.vy += Math.sin(angle + Math.PI / 2) * normalVy * 0.5;
+
+                for (let i = 0; i < 20; i++) {
+                    particles.push(new Particle(
+                        (car1.x + car2.x + CAR_WIDTH) / 2,
+                        (car1.y + car2.y + CAR_HEIGHT) / 2,
+                        Math.random() * 8 - 4,
+                        Math.random() * 8 - 4,
+                        25,
+                        '#ff4500',
+                        4
+                    ));
+                }
+                if (sounds.collision) {
+                    sounds.collision.currentTime = 0;
+                    sounds.collision.volume = settings.soundVolume;
+                    sounds.collision.play();
+                }
+                if (navigator.vibrate) navigator.vibrate(100);
+            }
+        }
+
+        function checkGoal(ball) {
+            if (ball.x < 0 && isInGoalY(ball.y)) {
+                if (sounds.goal) {
+                    sounds.goal.currentTime = 0;
+                    sounds.goal.volume = settings.soundVolume;
+                    sounds.goal.play();
+                }
+                return 'orange';
+            } else if (ball.x > FIELD_WIDTH && isInGoalY(ball.y)) {
+                    if (sounds.goal) {
+                        sounds.goal.currentTime = 0;
+                        sounds.goal.volume = settings.soundVolume;
+                        sounds.goal.play();
+                    }
+                    return 'blue';
+                }
+                return null;
+            }
+
+        function drawField() {
+            ctx.fillStyle = '#228B22';
+            ctx.fillRect(0, 0, FIELD_WIDTH, FIELD_HEIGHT);
+
+            for (let i = 0; i < 50; i++) {
+                ctx.beginPath();
+                ctx.arc(
+                    Math.random() * FIELD_WIDTH,
+                    Math.random() * FIELD_HEIGHT,
+                    Math.random() * 2,
+                    0,
+                    Math.PI * 2
+                );
+                ctx.fillStyle = `rgba(255, 255, 255, ${Math.random() * 0.5 + 0.5})`;
+                ctx.fill();
+            }
+
+            ctx.strokeStyle = '#32CD32';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < FIELD_HEIGHT; i += 20) {
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                ctx.lineTo(FIELD_WIDTH, i);
+                ctx.stroke();
+            }
+
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 5;
+            ctx.shadowColor = '#ffffff';
+            ctx.shadowBlur = 10;
+
+            ctx.beginPath();
+            ctx.moveTo(0, (FIELD_HEIGHT - GOAL_HEIGHT) / 2);
+            ctx.lineTo(-20, (FIELD_HEIGHT - GOAL_HEIGHT) / 2);
+            ctx.lineTo(-20, (FIELD_HEIGHT + GOAL_HEIGHT) / 2);
+            ctx.lineTo(0, (FIELD_HEIGHT + GOAL_HEIGHT) / 2);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(FIELD_WIDTH, (FIELD_HEIGHT - GOAL_HEIGHT) / 2);
+            ctx.lineTo(FIELD_WIDTH + 20, (FIELD_HEIGHT - GOAL_HEIGHT) / 2);
+            ctx.lineTo(FIELD_WIDTH + 20, (FIELD_HEIGHT + GOAL_HEIGHT) / 2);
+            ctx.lineTo(FIELD_WIDTH, (FIELD_HEIGHT + GOAL_HEIGHT) / 2);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, (FIELD_HEIGHT - GOAL_HEIGHT) / 2);
+            ctx.moveTo(0, (FIELD_HEIGHT + GOAL_HEIGHT) / 2);
+            ctx.lineTo(0, FIELD_HEIGHT);
+
+            ctx.moveTo(FIELD_WIDTH, 0);
+            ctx.lineTo(FIELD_WIDTH, (FIELD_HEIGHT - GOAL_HEIGHT) / 2);
+            ctx.moveTo(FIELD_WIDTH, (FIELD_HEIGHT + GOAL_HEIGHT) / 2);
+            ctx.lineTo(FIELD_WIDTH, FIELD_HEIGHT);
+
+            ctx.moveTo(0, 0);
+            ctx.lineTo(FIELD_WIDTH, 0);
+            ctx.moveTo(0, FIELD_HEIGHT);
+            ctx.lineTo(FIELD_WIDTH, FIELD_HEIGHT);
+            ctx.stroke();
+
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(FIELD_WIDTH / 2, 0);
+            ctx.lineTo(FIELD_WIDTH / 2, FIELD_HEIGHT);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(FIELD_WIDTH / 2, FIELD_HEIGHT / 2, 60, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke();
+        }
+
+        // Main game objects
+        const player1 = new Car(FIELD_WIDTH * 0.125, FIELD_HEIGHT / 2 - CAR_HEIGHT / 2, settings.player1Color, {
+            left: 'a',
+            right: 'd',
+            forward: 'w',
+            backward: 's',
+            boost: 'Shift'
+        }, 0);
+        const player2 = new Car(FIELD_WIDTH - FIELD_WIDTH * 0.125 - CAR_WIDTH, FIELD_HEIGHT / 2 - CAR_HEIGHT / 2, settings.player2Color, {
+            left: 'ArrowLeft',
+            right: 'ArrowRight',
+            forward: 'ArrowUp',
+            backward: 'ArrowDown',
+            boost: '/'
+        }, Math.PI);
+        const ball = new Ball();
+
+        // Keyboard state
+        const keys = {};
+        window.addEventListener('keydown', e => {
+            keys[e.key] = true;
+            if (e.key === 'Escape') {
+                if (gameRunning && !isPaused) {
+                    isPaused = true;
+                    pauseMenu.style.display = 'flex';
+                } else if (gameRunning && isPaused) {
+                    isPaused = false;
+                    pauseMenu.style.display = 'none';
+                }
+            }
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'a', 's', 'd', 'Shift', '/'].includes(e.key)) {
+                e.preventDefault();
+            }
+        });
+        window.addEventListener('keyup', e => keys[e.key] = false);
+
+        // Pause menu events
+        resumeButton.addEventListener('click', () => {
+            isPaused = false;
+            pauseMenu.style.display = 'none';
+            requestAnimationFrame(gameLoop);
+        });
+
+        quitButton.addEventListener('click', () => {
+            isPaused = false;
+            pauseMenu.style.display = 'none';
+            endGame();
+            startScreen.classList.remove('hidden');
+        });
+
+        // Event listeners
+        modoTreinoButton.addEventListener('click', () => {
+            isSinglePlayer = true;
+            isOnline = false;
+            startScreen.classList.add('hidden');
+            startGame();
+        });
+
+        modo2JogadoresButton.addEventListener('click', () => {
+            isSinglePlayer = false;
+            isOnline = false;
+            startScreen.classList.add('hidden');
+            startGame();
+        });
+
+        modoOnlineButton.addEventListener('click', () => {
+            startScreen.classList.add('hidden');
+            onlineMenu.classList.remove('hidden');
+            onlineError.classList.add('hidden');
+        });
+
+        backMenuButton.addEventListener('click', () => {
+            onlineMenu.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+            if (socket) {
+                socket.disconnect();
+                socket = null;
+            }
+        });
+
+        settingsButton.addEventListener('click', () => {
+            startScreen.classList.add('hidden');
+            settingsMenu.classList.remove('hidden');
+        });
+
+        backSettingsButton.addEventListener('click', () => {
+            settingsMenu.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+        });
+
+        saveSettingsButton.addEventListener('click', () => {
+            settings.joystickSensitivity = parseFloat(document.getElementById('joystick-sensitivity').value);
+            settings.joystickSize = parseFloat(document.getElementById('joystick-size').value);
+            settings.soundVolume = parseFloat(document.getElementById('sound-volume').value);
+            settings.player1Color = document.getElementById('player1-color').value;
+            settings.player2Color = document.getElementById('player2-color').value;
+            player1.color = settings.player1Color;
+            player2.color = settings.player2Color;
+            joystickContainer.style.width = `${settings.joystickSize}vmin`;
+            joystickContainer.style.height = `${settings.joystickSize}vmin`;
+            bgMusic.volume = settings.soundVolume;
+            settingsMenu.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+        });
+
+        createRoomButton.addEventListener('click', () => {
+            socket = io('https://your-private-server-url.com'); // Altere para o URL do seu server privado
+            socket.on('connect_error', () => {
+                onlineError.textContent = 'Erro ao conectar ao servidor. Tente novamente.';
+                onlineError.classList.remove('hidden');
+            });
+            socket.emit('createRoom');
+            socket.on('roomCreated', (code) => {
+                roomCode = code;
+                roomCodeInput.value = code;
+                isHost = true;
+                isOnline = true;
+                onlineMenu.classList.add('hidden');
+                startGame();
+            });
+            socket.on('error', (message) => {
+                onlineError.textContent = message;
+                onlineError.classList.remove('hidden');
+            });
+        });
+
+        joinRoomButton.addEventListener('click', () => {
+            socket = io('https://your-private-server-url.com'); // Altere para o URL do seu server privado
+            socket.on('connect_error', () => {
+                onlineError.textContent = 'Erro ao conectar ao servidor. Tente novamente.';
+                onlineError.classList.remove('hidden');
+            });
+            roomCode = roomCodeInput.value.trim().toUpperCase();
+            socket.emit('joinRoom', roomCode);
+            socket.on('joinedRoom', () => {
+                isHost = false;
+                isOnline = true;
+                onlineMenu.classList.add('hidden');
+                startGame();
+            });
+            socket.on('error', (message) => {
+                onlineError.textContent = message;
+                onlineError.classList.remove('hidden');
+            });
+        });
+
+        restartButton.addEventListener('click', () => {
+            endScreen.classList.add('hidden');
+            startGame();
+        });
+
+        menuButton.addEventListener('click', () => {
+            endScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+            if (socket) {
+                socket.disconnect();
+                socket = null;
+            }
+        });
+
+        // Online logic
+        function syncGame() {
+            if (isOnline && gameRunning) {
+                if (isHost) {
+                    socket.emit('updateState', {
+                        roomCode,
+                        player1: { x: player1.x, y: player1.y, vx: player1.vx, vy: player1.vy, angle: player1.angle, boost: player1.boost, powerUp: player1.powerUp, powerUpTimer: player1.powerUpTimer },
+                        ball: { x: ball.x, y: ball.y, vx: ball.vx, vy: ball.vy },
+                        score,
+                        timeLeft
+                    });
+                } else {
+                    socket.emit('updatePlayer', {
+                        roomCode,
+                        player: { x: player1.x, y: player1.y, vx: player1.vx, vy: player1.vy, angle: player1.angle, boost: player1.boost, powerUp: player1.powerUp, powerUpTimer: player1.powerUpTimer }
+                    });
+                }
+            }
+        }
+
+        if (isOnline) {
+            socket.on('stateUpdate', (state) => {
+                if (!isHost) {
+                    player2.x = state.player1.x;
+                    player2.y = state.player1.y;
+                    player2.vx = state.player1.vx;
+                    player2.vy = state.player1.vy;
+                    player2.angle = state.player1.angle;
+                    player2.boost = state.player1.boost;
+                    player2.powerUp = state.player1.powerUp;
+                    player2.powerUpTimer = state.player1.powerUpTimer;
+                    ball.x = state.ball.x;
+                    ball.y = state.ball.y;
+                    ball.vx = state.ball.vx;
+                    ball.vy = state.ball.vy;
+                    score = state.score;
+                    timeLeft = state.timeLeft;
+                    updateScore();
+                    timerElement.textContent = `${Math.floor(timeLeft / 60)}:${(timeLeft % 60).toString().padStart(2, '0')}`;
+                } else {
+                    player2.x = state.player.x;
+                    player2.y = state.player.y;
+                    player2.vx = state.player.vx;
+                    player2.vy = state.player.vy;
+                    player2.angle = state.player.angle;
+                    player2.boost = state.player.boost;
+                    player2.powerUp = state.player.powerUp;
+                    player2.powerUpTimer = state.player.powerUpTimer;
+                }
+            });
+            socket.on('playerDisconnected', () => {
+                endGame();
+                endMessage.textContent = 'O outro jogador desconectou.';
+                endScreen.classList.remove('hidden');
+            });
+        }
+
+        // Game loop
+        let lastFrameTime = performance.now();
+        const targetFPS = 60;
+        const frameTime = 1000 / targetFPS;
+
+        function gameLoop(currentTime) {
+            if (!gameRunning || isPaused) return;
+
+            const deltaTime = Math.min(currentTime - lastFrameTime, frameTime);
+            lastFrameTime = currentTime;
+
+            ctx.clearRect(0, 0, FIELD_WIDTH, FIELD_HEIGHT);
+            drawField();
+
+            if (!isOnline || isHost) {
+                player1.playerUpdate(keys);
+                if (isSinglePlayer) {
+                    player2.aiUpdate(ball);
+                } else if (!isOnline) {
+                    player2.playerUpdate(keys);
+                }
+                ball.update();
+                checkCollision(player1, ball);
+                checkCollision(player2, ball);
+                checkCarCollision(player1, player2);
+
+                boostPads.forEach(pad => {
+                    pad.update();
+                    pad.checkCar(player1);
+                    pad.checkCar(player2);
+                    pad.draw();
+                });
+
+                powerUps.forEach(powerUp => {
+                    powerUp.update();
+                    powerUp.apply(player1);
+                    powerUp.apply(player2);
+                    powerUp.draw();
+                });
+            } else {
+                player1.playerUpdate(keys);
+            }
+
+            if (goalTimer === 0) {
+                const goal = checkGoal(ball);
+                if (goal && (!isOnline || isHost)) {
+                    score[goal]++;
+                    updateScore();
+                    ball.vx = 0;
+                    ball.vy = 0;
+                    ball.x = goal === 'orange' ? 0 : FIELD_WIDTH;
+                    ball.y = FIELD_HEIGHT / 2;
+                    for (let i = 0; i < 60; i++) {
+                        particles.push(new Particle(ball.x, ball.y, Math.random() * 12 - 6, Math.random() * 12 - 6, 35, '#00ff00', 5));
+                    }
+                    if (navigator.vibrate) navigator.vibrate(200);
+                    goalTimer = 120;
+                    if (timeLeft < 0 && score.blue !== score.orange) {
+                        endGame();
+                    }
+                }
+            } else {
+                goalTimer--;
+                if (goalTimer === 0) {
+                    ball.reset();
+                    player1.x = FIELD_WIDTH * 0.125;
+                    player1.y = FIELD_HEIGHT / 2 - CAR_HEIGHT / 2;
+                    player1.vx = 0;
+                    player1.vy = 0;
+                    player1.angle = 0;
+                    player2.x = FIELD_WIDTH - FIELD_WIDTH * 0.125 - CAR_WIDTH;
+                    player2.y = FIELD_HEIGHT / 2 - CAR_HEIGHT / 2;
+                    player2.vx = 0;
+                    player2.vy = 0;
+                    player2.angle = Math.PI;
+                }
+                ctx.font = '10vmin Montserrat';
+                ctx.fillStyle = '#ffffff';
+                ctx.shadowColor = '#00ff00';
+                ctx.shadowBlur = 25;
+                ctx.textAlign = 'center';
+                ctx.fillText('GOL!', FIELD_WIDTH / 2, FIELD_HEIGHT / 2);
+            }
+
+            player1.draw();
+            player2.draw();
+            ball.draw();
+
+            particles.forEach(p => p.update());
+            particles.forEach(p => p.draw());
+            particles = particles.filter(p => p.life > 0);
+
+            updateBoostBars();
+
+            syncGame();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                if (isPaused) return;
+                timeLeft--;
+                if (timeLeft >= 0) {
+                    const minutes = Math.floor(timeLeft / 60);
+                    const seconds = timeLeft % 60;
+                    timerElement.textContent = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+                } else {
+                    const otTime = -timeLeft;
+                    const minutes = Math.floor(otTime / 60);
+                    const seconds = otTime % 60;
+                    timerElement.textContent = `PR ${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+                    if (score.blue !== score.orange) {
+                        endGame();
+                    }
+                }
+            }, 1000);
+        }
+
+        function updateScore() {
+            scoreElement.textContent = `${score.blue} - ${score.orange}`;
+        }
+
+        function updateBoostBars() {
+            player1BoostFill.style.width = `${(player1.boost / BOOST_MAX) * 100}%`;
+            player2BoostFill.style.width = `${(player2.boost / BOOST_MAX) * 100}%`;
+        }
+
+        function startGame() {
+            const gameElements = document.querySelectorAll('.game-element');
+            gameElements.forEach(el => el.classList.remove('hidden'));
+
+            document.documentElement.requestFullscreen().catch(err => console.log('Tela cheia não suportada:', err));
+
+            gameRunning = true;
+            isPaused = false;
+            timeLeft = 180;
+            score = { blue: 0, orange: 0 };
+            updateScore();
+            timerElement.textContent = '3:00';
+            powerUpInfo.textContent = '';
+            ball.reset();
+            player1.x = FIELD_WIDTH * 0.125;
+            player1.y = FIELD_HEIGHT / 2 - CAR_HEIGHT / 2;
+            player1.vx = 0;
+            player1.vy = 0;
+            player1.angle = 0;
+            player1.boost = BOOST_MAX;
+            player1.powerUp = null;
+            player1.powerUpTimer = 0;
+            player2.x = FIELD_WIDTH - FIELD_WIDTH * 0.125 - CAR_WIDTH;
+            player2.y = FIELD_HEIGHT / 2 - CAR_HEIGHT / 2;
+            player2.vx = 0;
+            player2.vy = 0;
+            player2.angle = Math.PI;
+            player2.boost = BOOST_MAX;
+            player2.powerUp = null;
+            player2.powerUpTimer = 0;
+            particles = [];
+            boostPads = [
+                new BoostPad(FIELD_WIDTH * 0.2, FIELD_HEIGHT * 0.25),
+                new BoostPad(FIELD_WIDTH * 0.2, FIELD_HEIGHT * 0.5),
+                new BoostPad(FIELD_WIDTH * 0.2, FIELD_HEIGHT * 0.75),
+                new BoostPad(FIELD_WIDTH * 0.8, FIELD_HEIGHT * 0.25),
+                new BoostPad(FIELD_WIDTH * 0.8, FIELD_HEIGHT * 0.5),
+                new BoostPad(FIELD_WIDTH * 0.8, FIELD_HEIGHT * 0.75),
+                new BoostPad(FIELD_WIDTH / 2, FIELD_HEIGHT * 0.3),
+                new BoostPad(FIELD_WIDTH / 2, FIELD_HEIGHT * 0.7)
+            ];
+            powerUps = [
+                new PowerUp(FIELD_WIDTH * 0.3, FIELD_HEIGHT * 0.3, 'speed'),
+                new PowerUp(FIELD_WIDTH * 0.3, FIELD_HEIGHT * 0.7, 'magnet'),
+                new PowerUp(FIELD_WIDTH * 0.7, FIELD_HEIGHT * 0.3, 'speed'),
+                new PowerUp(FIELD_WIDTH * 0.7, FIELD_HEIGHT * 0.7, 'magnet')
+            ];
+            goalTimer = 0;
+            bgMusic.volume = settings.soundVolume;
+            bgMusic.play().catch(err => console.error('Erro ao tocar música de fundo:', err));
+            startTimer();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function endGame() {
+            gameRunning = false;
+            isPaused = false;
+            pauseMenu.style.display = 'none';
+            clearInterval(timerInterval);
+            endScreen.classList.remove('hidden');
+            if (score.blue > score.orange) {
+                endMessage.textContent = 'Time Azul Vence!';
+            } else if (score.orange > score.blue) {
+                endMessage.textContent = 'Time Laranja Vence!';
+            } else {
+                endMessage.textContent = 'Empate!';
+            }
+            bgMusic.pause();
+            if (socket) {
+                socket.disconnect();
+                socket = null;
+            }
+        }
+
+        // Resize handler
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            FIELD_WIDTH = canvas.width;
+            FIELD_HEIGHT = canvas.height;
+        });
+    </script>
+</body>
+</html>
